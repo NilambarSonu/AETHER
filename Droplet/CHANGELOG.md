@@ -1,5 +1,11 @@
 # Changelog
 
+## [2.3.1] - 2026-12-09
+
+- **Notch HUD Code Digit Truncation Fix (`AetherHUDBridge` & `AetherCodeDigitsText`):** Added `.lineLimit(1)`, `.fixedSize(horizontal: true, vertical: false)`, and `.layoutPriority(2)` to the OTP digits and countdown ring in `AetherHUDCardView`, preventing 6–8 digit codes from clipping (`621 8...`) beside the expiry ring while allowing long subtitles to truncate cleanly.
+- **Compact Live Activity Auto-Dismiss Timer (12s Total / ~6.5s Post-HUD):** Replaced the 300-second `shouldAnnounce` window in `AetherDroplet.activeCodeForLiveActivity` with a 12-second total lifetime (`liveActivityLifetime`) and an exact cancellable `liveActivityExpiryTask`, so the compact notch chip appears briefly for ~6.5 seconds after the 5.5s HUD closes and then disappears cleanly.
+- **Droppy 17 Live Activities Discoverability:** Added a plain-English info tip to **General → Show notch HUD** (*"Also enable AETHER under Droppy → Live Activities."*) and **Compact chip** (*"Shows the code briefly in the notch after the HUD closes."*) so users know to enable AETHER in Droppy’s Live Activities settings.
+
 ## [2.3.0] - 2026-11-17
 
 - **Production-Grade Standalone Droplet & Clean Tree:** Completed final production hardening of `AETHER.droplet` for Droppy macOS (`DroppyKit v1.23.0`, macOS 15.0+). Cleaned build tree and workspace, updated distribution scripts, and integrated automatic GitHub Release publishing on all `main` branch pushes and release tags.

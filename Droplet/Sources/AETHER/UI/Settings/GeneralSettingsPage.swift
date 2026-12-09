@@ -29,6 +29,7 @@ struct GeneralSettingsPage: View {
                         title: "Show notch HUD",
                         icon: "macbook.gen2",
                         iconColor: .indigo,
+                        subtitle: "Also enable AETHER under Droppy → Live Activities.",
                         isOn: model.boolBinding(AetherPrefs.showNotchHUD)
                     )
 
@@ -94,6 +95,7 @@ struct GeneralSettingsPage: View {
                         title: "Compact chip",
                         icon: "menubar.rectangle",
                         iconColor: .secondary,
+                        subtitle: "Shows the code briefly in the notch after the HUD closes.",
                         isOn: model.boolBinding(AetherPrefs.codeInMenuBar)
                     )
                 }

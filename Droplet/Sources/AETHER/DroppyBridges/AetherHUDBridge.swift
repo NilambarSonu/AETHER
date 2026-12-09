@@ -151,12 +151,12 @@ private struct AetherHUDCardView: View {
         let showPreviews = model.isOn(AetherPrefs.showPreviews)
 
         VStack(alignment: .leading, spacing: DroppySpacing.smd) {
-            HStack(alignment: .center, spacing: DroppySpacing.md) {
+            HStack(alignment: .center, spacing: DroppySpacing.sm) {
                 AetherServiceAvatar(
                     item: item,
                     icons: icons,
                     model: model,
-                    size: 38,
+                    size: 34,
                     showsOriginBadge: true
                 )
 
@@ -177,31 +177,36 @@ private struct AetherHUDCardView: View {
                             .truncationMode(.middle)
                     }
                 }
-
-                Spacer(minLength: DroppySpacing.sm)
+                .frame(minWidth: 0, maxWidth: .infinity, alignment: .leading)
+                .layoutPriority(0)
 
                 if item.isLink {
                     Image(systemName: item.resetsPassword ? "lock.rotation" : "link.circle.fill")
                         .font(.system(size: 20, weight: .semibold))
                         .foregroundStyle(item.resetsPassword ? .orange : .teal)
+                        .layoutPriority(2)
                 } else if unlocked {
-                    HStack(spacing: 6) {
+                    HStack(spacing: 5) {
                         AetherCodeDigitsText(
                             code: item.code,
                             locked: false,
                             concealed: blur,
-                            fontSize: 20,
+                            fontSize: 18,
                             weight: .bold
                         )
                         .foregroundStyle(AdaptiveColors.notchSurfacePrimaryText)
                         if item.expires > model.now {
-                            AetherExpiryRing(item: item, now: model.now, size: 15)
+                            AetherExpiryRing(item: item, now: model.now, size: 13)
                         }
                     }
+                    .fixedSize(horizontal: true, vertical: false)
+                    .layoutPriority(2)
                 } else {
                     Label("Locked", systemImage: "lock.fill")
                         .font(.system(size: 12, weight: .semibold))
                         .foregroundStyle(.orange)
+                        .fixedSize(horizontal: true, vertical: false)
+                        .layoutPriority(2)
                 }
             }
 

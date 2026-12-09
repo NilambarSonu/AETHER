@@ -48,8 +48,11 @@ public final class AetherDroplet:
     private let hudBridge = AetherHUDBridge()
     private let shortcutsBridge = AetherShortcutsBridge()
 
+    private static let liveActivityLifetime: TimeInterval = 12.0
+
     private let activitySubject = CurrentValueSubject<LiveActivityState?, Never>(nil)
     private var lastActivityKey: ActivitySignature?
+    private var liveActivityExpiryTask: Task<Void, Never>?
     private var widgetVisible = false
     private var popoverVisible = false
 
@@ -108,6 +111,8 @@ public final class AetherDroplet:
     public func deactivate() {
         modelObservation?.cancel()
         modelObservation = nil
+        liveActivityExpiryTask?.cancel()
+        liveActivityExpiryTask = nil
 
         lastActivityKey = nil
         activitySubject.send(nil)
@@ -440,7 +445,7 @@ public final class AetherDroplet:
             return self.widgetVisible || self.popoverVisible
         }
         target.hooks.appVersion = {
-            Bundle(for: AETHERPrincipal.self).object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.0"
+            Bundle(for: AETHERPrincipal.self).object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "2.3.1"
         }
     }
 
@@ -448,14 +453,34 @@ public final class AetherDroplet:
         guard model.isOn(AetherPrefs.codeInMenuBar), model.isUnlocked, let latest = model.latestCode else {
             return nil
         }
-        guard !latest.used, latest.shouldAnnounce(at: model.now) else {
+        let now = Date()
+        guard !latest.used,
+              latest.shouldAnnounce(at: now),
+              now.timeIntervalSince(latest.received) < Self.liveActivityLifetime
+        else {
             return nil
         }
         return latest
     }
 
+    private func scheduleLiveActivityExpiry(for code: CodeItem) {
+        liveActivityExpiryTask?.cancel()
+        let remaining = Self.liveActivityLifetime - Date().timeIntervalSince(code.received)
+        guard remaining > 0 else {
+            liveActivityExpiryTask = nil
+            return
+        }
+        liveActivityExpiryTask = Task { @MainActor [weak self] in
+            try? await Task.sleep(for: .seconds(remaining))
+            guard !Task.isCancelled else { return }
+            self?.updateLiveActivity()
+        }
+    }
+
     private func updateLiveActivity() {
         if let pending = model.agents.request, let item = pending.item {
+            liveActivityExpiryTask?.cancel()
+            liveActivityExpiryTask = nil
             let site = item.domain ?? pending.query.label
             let signature = ActivitySignature(kind: .agent(pending.id, site))
             guard lastActivityKey != signature else { return }
@@ -475,6 +500,7 @@ public final class AetherDroplet:
         }
 
         if let code = activeCodeForLiveActivity {
+            scheduleLiveActivityExpiry(for: code)
             let concealed = model.isOn(AetherPrefs.blurCodes)
             let formatted = concealed ? "hidden" : AetherNotificationBridge.formatCode(code.code)
             let signature = ActivitySignature(kind: .code(code.id, formatted))
@@ -494,6 +520,8 @@ public final class AetherDroplet:
             return
         }
 
+        liveActivityExpiryTask?.cancel()
+        liveActivityExpiryTask = nil
         if lastActivityKey != nil {
             lastActivityKey = nil
             activitySubject.send(nil)

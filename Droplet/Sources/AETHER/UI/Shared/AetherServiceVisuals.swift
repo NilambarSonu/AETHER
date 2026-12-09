@@ -1246,6 +1246,8 @@ struct AetherCodeDigitsText: View {
         Text(verbatim: shown)
             .font(.system(size: fontSize, weight: weight, design: .monospaced))
             .monospacedDigit()
+            .lineLimit(1)
+            .fixedSize(horizontal: true, vertical: false)
             .blur(radius: (!locked && concealed) ? 5 : 0)
     }
 }
