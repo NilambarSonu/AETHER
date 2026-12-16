@@ -1,5 +1,10 @@
 # Changelog
 
+## [2.3.2] - 2026-12-16
+
+- **Notion Mixed-Case Standalone Code Extraction (`CodeExtractor.swift`):** Added `isMixedCaseToken` support for standalone mixed-case letter codes (such as Notion's `ZyNXch`) when paired with a code noun in the message, ensuring the temporary login code is captured and auto-copied alongside the magic link.
+- **Razorpay & Fragment-Token Password Reset Links (`SignInLink.swift`):** Included URL fragments (`#token=...`) in `targetString(for:)`, added `forgotpwd` to `actionPath`, and added `genericResetLabel` (`click here`, `here`, `open`, bare URLs) fallback when the email subject is already a high-confidence password reset request (e.g. `"Reset your Razorpay password."`).
+
 ## [2.3.1] - 2026-12-09
 
 - **Notch HUD Code Digit Truncation Fix (`AetherHUDBridge` & `AetherCodeDigitsText`):** Added `.lineLimit(1)`, `.fixedSize(horizontal: true, vertical: false)`, and `.layoutPriority(2)` to the OTP digits and countdown ring in `AetherHUDCardView`, preventing 6–8 digit codes from clipping (`621 8...`) beside the expiry ring while allowing long subtitles to truncate cleanly.

@@ -23,7 +23,7 @@ public enum SignInLink {
                          let host = u.host, !host.isEmpty,
                          !matches(excluded, $0.url), !matches(excludedLabel, $0.label)
                    else { return false }
-                   let target = u.path + "?" + (u.query ?? "")
+                   let target = targetString(for: u)
                    return matches(resetAction, $0.label) && matches(actionPath, target)
                }) {
                 kind = .passwordReset
@@ -36,19 +36,28 @@ public enum SignInLink {
             guard let url = URL(string: link.url.trimmingCharacters(in: .whitespaces)), url.scheme?.lowercased() == "https",
                 let host = url.host, !host.isEmpty, !matches(excluded, link.url), !matches(excludedLabel, link.label)
             else { continue }
+            let target = targetString(for: url)
+            let pathMatches = matches(actionPath, target)
             // The button text must be the action; a matching path only ranks candidates.
             // In a sign-in alert, "Reset password" is the "this wasn't me" escape, not the sign-in.
-            guard
+            let isExplicitAction =
                 kind == .signIn
-                    ? matches(action, link.label) && !matches(resetAction, link.label)
-                    : matches(resetAction, link.label) || matches(action, link.label)
-            else { continue }
-            var score = 3
-            if matches(actionPath, url.path + "?" + (url.query ?? "")) { score += 2 }
+                ? matches(action, link.label) && !matches(resetAction, link.label)
+                : matches(resetAction, link.label) || matches(action, link.label)
+            let isGenericResetCandidate =
+                kind == .passwordReset && pathMatches
+                && (matches(genericResetLabel, link.label) || link.label.trimmingCharacters(in: .whitespaces).lowercased().hasPrefix("http"))
+            guard isExplicitAction || isGenericResetCandidate else { continue }
+            var score = isExplicitAction ? 3 : 1
+            if pathMatches { score += 2 }
             if link.label.count <= 40 { score += 1 }
             if score > best?.score ?? 0 { best = (url, score) }
         }
         return best.map { ($0.url, kind) }
+    }
+
+    private static func targetString(for url: URL) -> String {
+        url.path + "?" + (url.query ?? "") + "#" + (url.fragment ?? "")
     }
 
     private static func rx(_ p: String) -> NSRegularExpression { try! NSRegularExpression(pattern: p, options: .caseInsensitive) }
@@ -61,7 +70,8 @@ public enum SignInLink {
     private static let action = rx(
         #"\bverif(y|ication)\b|confirm|sign[- ]?in|log[- ]?in|magic|activat|approv|authori[sz]|yes|it'?s me|was me|continue|access link|access (your|my) (\w+ )?account|to access\b|potrdi|prijava|prijavi|aktiviraj|bestätig|anmelden|click here to (sign|log|verify|confirm)|se connecter|connexion|iniciar sesión|acceder|entrar|acessar|accedi"#
     )
-    private static let actionPath = rx(#"verif|confirm|magic|log-?in|sign-?in|auth|activat|approv|token=|code=|otp|reset|password|recover"#)
+    private static let actionPath = rx(#"verif|confirm|magic|log-?in|sign-?in|auth|activat|approv|token=|code=|otp|reset|password|recover|forgotpwd|forgot[-_]?pass"#)
+    private static let genericResetLabel = rx(#"^(click\s+here|here|open|link|open\s+link|open\s+in\s+browser|reset\s+link)$"#)
     private static let resetContext = rx(
         #"\breset\s+(\w+\s+){0,3}password\b|\bpassword\s+(\w+\s+){0,3}(reset|recovery|assistance|change|setup|instructions|link)\b|\b(forgot|forgotten|change|set|create|choose|recover|restore|update)\s+(\w+\s+){0,3}(new\s+)?password\b|\breset\s+(\w+\s+){0,2}(link|request|instructions|code|access)\b|\bnew\s+password\b|passwort\s*(zurücksetzen|vergessen|ändern)|ponastavi(tev)?\s*gesl|pozablje\w*\s*gesl|novo\s*geslo|recuperar\s*(senha|contraseña)|redefinir\s*senha|restablecer\s*contraseñ\w*|mot\s*de\s*passe\s*oublié|réinitialisation|reinitialisation"#
     )

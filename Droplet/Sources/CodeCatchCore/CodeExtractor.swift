@@ -46,9 +46,11 @@ public enum CodeExtractor {
                 let before = ns.substring(to: range.location).suffix(40)
                 let after = ns.substring(from: range.location + range.length).prefix(40)
                 let line = ns.lineRange(for: range)
+                let alone = aloneOnLine(range, in: ns)
+                let isMixedStandalone = alone && isMixedCaseToken(raw) && matches(codeNoun, text)
                 // A letters-only word set straight after the keyword is just the next word ("KODE RAHASIA utk",
                 // "NEW API TOKEN CREATED"); "YOUR CODE IS SZBPM", "code: SZBPM" and "SZBPM is your code" name one.
-                if !isNumeric, !raw.contains(where: \.isNumber), !matches(introducer, String(before)), !matches(explicitAfter, String(after)) {
+                if !isNumeric, !raw.contains(where: \.isNumber), !isMixedStandalone, !matches(introducer, String(before)), !matches(explicitAfter, String(after)) {
                     continue
                 }
                 // A PIN beside a booking's confirmation number ("Confirmation: 5984715426 / PIN: 0260")
@@ -59,7 +61,6 @@ public enum CodeExtractor {
                 let explicit = matches(explicitBefore, String(before)) || matches(explicitAfter, String(after))
                 // Introduced on the keyword's line ("… Moj A1: 30718264", "Enkratno geslo … je 318842"),
                 // or on the line above a code standing alone ("… Steam Guard code you need …:" over "6VCC5").
-                let alone = aloneOnLine(range, in: ns)
                 let leadStart = alone ? previousLineStart(line.location, in: ns) : line.location
                 let lead = ns.substring(with: NSRange(location: leadStart, length: range.location - leadStart))
                 let introduced = matches(introducer, lead) && matches(keyword, lead)
@@ -69,7 +70,7 @@ public enum CodeExtractor {
                 let above = previousLineStart(line.location, in: ns)
                 let nearby = ns.substring(with: NSRange(location: above, length: line.upperBound - above))
                 if !isNumeric,
-                    !(explicit || introduced && raw.contains(where: \.isNumber)) || matches(promo, nearby)
+                    !(explicit || (introduced && raw.contains(where: \.isNumber)) || isMixedStandalone) || matches(promo, nearby)
                         || matches(referenceLabel, String(before))
                 {
                     continue
@@ -229,11 +230,17 @@ public enum CodeExtractor {
     /// only trusted in an explicit "code: X" position.
     private static let alphanumeric = rx(#"(?<![\w-])([A-Za-z0-9]{3,4}-[A-Za-z0-9]{3,4}|[a-z]{3,8}(?:-[a-z]{3,8}){2,5}|[A-Za-z0-9]{4,10})(?![\w-])"#)
 
+    private static func isMixedCaseToken(_ s: String) -> Bool {
+        let letters = s.filter(\.isLetter)
+        guard letters.count == s.count, letters.count >= 5, letters.count <= 10 else { return false }
+        return letters.dropFirst().contains(where: \.isUppercase) && letters.contains(where: \.isLowercase)
+    }
+
     private static func plausibleAlphanumeric(_ s: String) -> Bool {
         let letters = s.filter(\.isLetter)
         if s.contains("-"), s.split(separator: "-").count > 2 { return letters.allSatisfy(\.isLowercase) }  // word code
         if s.contains(where: \.isNumber) { return !letters.isEmpty }
-        return letters.count >= 5 && letters.allSatisfy(\.isUppercase)
+        return (letters.count >= 5 && letters.allSatisfy(\.isUppercase)) || isMixedCaseToken(s)
     }
 
     /// The code is introduced on its own line: "…Moj A1: 3071", "…s kartico *4321 je 318842".

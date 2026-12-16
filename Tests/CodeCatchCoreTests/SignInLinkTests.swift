@@ -83,6 +83,19 @@ func findsSignInLink(subject: String, links: [(String, String)], expected: Strin
         ("Ponastavitev gesla", [("https://example.si/ponastavi?t=1", "Ponastavi geslo")], "https://example.si/ponastavi?t=1"),
         ("Passwort zurücksetzen", [("https://example.de/pw?t=1", "Passwort zurücksetzen")], "https://example.de/pw?t=1"),
         ("Reset your Razorpay password", [("https://auth.razorpay.com/reset?t=1", "Reset Password")], "https://auth.razorpay.com/reset?t=1"),
+        (
+            "Reset your Razorpay password.",
+            [
+                ("https://accounts.razorpay.com/forgotpwd/#token=vK2VLZJQTccGqsmtjr9G2&email=test%40gmail.com", "click here"),
+                ("https://razorpay.com/support", "here"),
+            ],
+            "https://accounts.razorpay.com/forgotpwd/#token=vK2VLZJQTccGqsmtjr9G2&email=test%40gmail.com"
+        ),
+        (
+            "Reset your Razorpay password.",
+            [("https://accounts.razorpay.com/forgotpwd/#token=abc123", "https://accounts.razorpay.com/forgotpwd/#token=abc123")],
+            "https://accounts.razorpay.com/forgotpwd/#token=abc123"
+        ),
         ("Action Required: Reset your account password", [("https://example.com/reset?t=1", "Reset Password")], "https://example.com/reset?t=1"),
         ("Password recovery instructions", [("https://example.com/reset?t=1", "Reset Password")], "https://example.com/reset?t=1"),
         ("Important security update", [("https://auth.razorpay.com/reset-password?token=123", "Reset Password")], "https://auth.razorpay.com/reset-password?token=123"),

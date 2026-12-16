@@ -98,3 +98,18 @@ func readsValidity(text: String, seconds: Int?) {
     let devanagari = "आपका सत्यापन कोड ४८२९१३ है"
     #expect(CodeExtractor.code(in: devanagari) == "482913")
 }
+
+@Test func extractsNotionMixedCaseStandaloneCode() {
+    let notion = """
+    Your temporary Notion login code
+
+    Login to Notion
+
+    ZyNXch
+
+    Sign in with Magic Link
+
+    Never share this code with anyone. If you didn't request this code, you can ignore this email.
+    """
+    #expect(CodeExtractor.code(in: notion) == "ZyNXch")
+}
